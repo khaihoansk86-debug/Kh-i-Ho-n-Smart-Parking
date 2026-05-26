@@ -84,6 +84,56 @@
             transition: all 0.2s ease;
             box-shadow: 0 4px 6px rgba(0,0,0,0.1);
         }
+        .mode-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 0 auto 20px auto;
+            max-width: 640px;
+        }
+        .mode-btn {
+            padding: 14px 18px;
+            font-size: 16px;
+            background: #ecf0f1;
+            color: #2c3e50;
+            border: 2px solid transparent;
+            box-shadow: none;
+        }
+        .mode-btn.active {
+            color: #fff;
+            background: #27ae60;
+            border-color: #1e874b;
+            box-shadow: 0 5px 12px rgba(39, 174, 96, 0.25);
+        }
+        .mode-btn.refund.active {
+            background: #8e44ad;
+            border-color: #71368a;
+            box-shadow: 0 5px 12px rgba(142, 68, 173, 0.25);
+        }
+        .mode-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+        .refund-options {
+            display: none;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px 14px;
+            max-width: 640px;
+            margin: 0 auto 20px auto;
+            padding: 14px;
+            background: #f8f9fa;
+            border: 1px solid #dcdde1;
+            border-radius: 8px;
+            text-align: left;
+        }
+        .refund-options.show { display: grid; }
+        .refund-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        .refund-option input { width: 18px; height: 18px; }
+        .refund-options.disabled { opacity: 0.65; pointer-events: none; }
         #stopBtn { background-color: #e74c3c; color: white; display: none; }
         #stopBtn:hover { background-color: #c0392b; transform: translateY(-2px); }
         #toast {
@@ -119,7 +169,19 @@
             <select id="cameraSelect"><option value="">&#272;ang t&#7843;i danh s&#225;ch camera...</option></select>
         </div>
 
-        <div class="status-badge" id="orderDisplay">Ch&#7901; qu&#233;t m&#227; &#273;&#417;n h&#224;ng... (T&#237;t m&#227; &#273;&#7875; t&#7921; &#273;&#7897;ng quay)</div>
+        <div class="mode-selector">
+            <button type="button" class="mode-btn active" id="packingModeBtn">Qu&#233;t &amp; quay &#273;&#417;n g&#243;i</button>
+            <button type="button" class="mode-btn refund" id="refundModeBtn">Qu&#233;t &amp; quay &#273;&#417;n ho&#224;n / hu&#7927;</button>
+        </div>
+
+        <div class="refund-options" id="refundOptions">
+            <label class="refund-option"><input type="checkbox" id="oldTeamRefund"> &#272;&#417;n ho&#224;n / hu&#7927; team c&#361;</label>
+            <label class="refund-option"><input type="checkbox" id="newTeamRefund"> &#272;&#417;n ho&#224;n / hu&#7927; team m&#7899;i</label>
+            <label class="refund-option"><input type="checkbox" id="intactRefund"> Nguy&#234;n v&#7865;n</label>
+            <label class="refund-option"><input type="checkbox" id="damagedRefund"> M&#7845;t h&#224;ng / H&#432; h&#224;ng</label>
+        </div>
+
+        <div class="status-badge" id="orderDisplay">Ch&#7901; qu&#233;t m&#227; &#273;&#417;n g&#243;i... (T&#237;t m&#227; &#273;&#7875; t&#7921; &#273;&#7897;ng quay)</div>
 
         <div class="camera-box">
             <video id="webcam" autoplay playsinline muted></video>
@@ -138,11 +200,15 @@
             saving: '\u0110ang l\u01b0u video \u0111\u01a1n: ',
             savedPrefix: '\u0110\u00e3 l\u01b0u video \u0111\u01a1n ',
             savedSuffix: ' v\u00e0o Drive local!',
+            refundSaved: '\u0110\u00e3 l\u01b0u video ho\u00e0n/h\u1ee7y l\u00ean Drive v\u00e0 ghi m\u00e3 v\u1eadn \u0111\u01a1n v\u00e0o Sheet!',
+            refundDuplicate: '\u0110\u00e3 l\u01b0u video ho\u00e0n/h\u1ee7y l\u00ean Drive. M\u00e3 v\u1eadn \u0111\u01a1n \u0111\u00e3 c\u00f3 trong Sheet!',
             errorPrefix: 'L\u1ed7i: ',
             systemErrorPrefix: 'L\u1ed7i h\u1ec7 th\u1ed1ng: ',
-            waiting: 'Ch\u1edd qu\u00e9t m\u00e3 \u0111\u01a1n h\u00e0ng...',
+            waiting: 'Ch\u1edd qu\u00e9t m\u00e3 \u0111\u01a1n g\u00f3i...',
+            waitingRefund: 'Ch\u1edd qu\u00e9t m\u00e3 \u0111\u01a1n ho\u00e0n / hu\u1ef7...',
             openCameraError: 'Kh\u00f4ng th\u1ec3 m\u1edf camera: ',
-            recording: '\u0110ang quay \u0111\u01a1n: ',
+            recording: '\u0110ang quay \u0111\u01a1n g\u00f3i: ',
+            recordingRefund: '\u0110ang quay \u0111\u01a1n ho\u00e0n / hu\u1ef7: ',
             busy: '\u0110ang quay \u0111\u01a1n kh\u00e1c! B\u1ea5m k\u1ebft th\u00fac tr\u01b0\u1edbc.',
             spaceStop: '\u0110\u00e3 nh\u1eadn ph\u00edm Space, \u0111ang k\u1ebft th\u00fac video...'
         };
@@ -150,12 +216,22 @@
         const videoElement = document.getElementById('webcam');
         const orderDisplay = document.getElementById('orderDisplay');
         const stopBtn = document.getElementById('stopBtn');
+        const packingModeBtn = document.getElementById('packingModeBtn');
+        const refundModeBtn = document.getElementById('refundModeBtn');
+        const refundOptions = document.getElementById('refundOptions');
+        const oldTeamRefund = document.getElementById('oldTeamRefund');
+        const newTeamRefund = document.getElementById('newTeamRefund');
+        const intactRefund = document.getElementById('intactRefund');
+        const damagedRefund = document.getElementById('damagedRefund');
         const cameraSelect = document.getElementById('cameraSelect');
         const toast = document.getElementById('toast');
 
         let mediaRecorder;
         let recordedChunks = [];
         let currentOrderCode = "";
+        let selectedMode = 'packing';
+        let currentRecordMode = 'packing';
+        let currentRefundStatuses = {};
         let barcodeBuffer = "";
         let lastKeyTime = Date.now();
         let currentStream = null;
@@ -182,6 +258,35 @@
             toast.className = isSuccess ? 'show success' : 'show error';
             playBeep(isSuccess);
             setTimeout(() => { toast.className = toast.className.replace('show', ''); }, 3500);
+        }
+
+        function getWaitingText() {
+            return selectedMode === 'refundCancel' ? TEXT.waitingRefund : TEXT.waiting;
+        }
+
+        function setMode(mode) {
+            if (mediaRecorder && mediaRecorder.state === 'recording') return;
+
+            selectedMode = mode;
+            packingModeBtn.classList.toggle('active', selectedMode === 'packing');
+            refundModeBtn.classList.toggle('active', selectedMode === 'refundCancel');
+            refundOptions.classList.toggle('show', selectedMode === 'refundCancel');
+            orderDisplay.innerText = getWaitingText();
+        }
+
+        function setModeButtonsDisabled(isDisabled) {
+            packingModeBtn.disabled = isDisabled;
+            refundModeBtn.disabled = isDisabled;
+            refundOptions.classList.toggle('disabled', isDisabled);
+        }
+
+        function getRefundStatuses() {
+            return {
+                oldTeam: oldTeamRefund.checked,
+                newTeam: newTeamRefund.checked,
+                intact: intactRefund.checked,
+                damaged: damagedRefund.checked
+            };
         }
 
         async function getCameras() {
@@ -242,9 +347,16 @@
 
                     try {
                         const arrayBuffer = await blob.arrayBuffer();
-                        const result = await window.electronAPI.saveVideo(currentOrderCode, arrayBuffer);
-                        if (result.success) showToast(`${TEXT.savedPrefix}${currentOrderCode}${TEXT.savedSuffix}`, true);
-                        else showToast(`${TEXT.errorPrefix}${result.error}`, false);
+                        const result = await window.electronAPI.saveVideo(currentOrderCode, arrayBuffer, currentRecordMode, currentRefundStatuses);
+                        if (result.success) {
+                            if (currentRecordMode === 'refundCancel') {
+                                showToast(result.sheetInserted ? TEXT.refundSaved : TEXT.refundDuplicate, true);
+                            } else {
+                                showToast(`${TEXT.savedPrefix}${currentOrderCode}${TEXT.savedSuffix}`, true);
+                            }
+                        } else {
+                            showToast(`${TEXT.errorPrefix}${result.error}`, false);
+                        }
                     } catch (error) {
                         showToast(`${TEXT.systemErrorPrefix}${error.message}`, false);
                     }
@@ -252,7 +364,8 @@
                     recordedChunks = [];
                     currentOrderCode = '';
                     orderDisplay.className = 'status-badge';
-                    orderDisplay.innerText = TEXT.waiting;
+                    orderDisplay.innerText = getWaitingText();
+                    setModeButtonsDisabled(false);
                 };
             } catch (error) {
                 showToast(`${TEXT.openCameraError}${error.message}`, false);
@@ -260,6 +373,8 @@
         }
 
         cameraSelect.addEventListener('change', () => startCamera(cameraSelect.value));
+        packingModeBtn.addEventListener('click', () => setMode('packing'));
+        refundModeBtn.addEventListener('click', () => setMode('refundCancel'));
 
         function stopRecording() {
             if (mediaRecorder && mediaRecorder.state === 'recording') {
@@ -291,9 +406,12 @@
 
                 if (mediaRecorder && mediaRecorder.state === 'inactive') {
                     currentOrderCode = scannedCode;
+                    currentRecordMode = selectedMode;
+                    currentRefundStatuses = currentRecordMode === 'refundCancel' ? getRefundStatuses() : {};
                     orderDisplay.className = 'status-badge recording';
-                    orderDisplay.innerText = `${TEXT.recording}${currentOrderCode}`;
+                    orderDisplay.innerText = `${currentRecordMode === 'refundCancel' ? TEXT.recordingRefund : TEXT.recording}${currentOrderCode}`;
                     stopBtn.style.display = 'inline-block';
+                    setModeButtonsDisabled(true);
                     mediaRecorder.start();
                 } else {
                     showToast(TEXT.busy, false);

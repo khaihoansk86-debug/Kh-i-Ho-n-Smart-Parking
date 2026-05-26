@@ -7,6 +7,14 @@
     "start": "electron .",
     "build": "electron-builder --win"
   },
+  "build": {
+    "extraResources": [
+      {
+        "from": "credentials.json",
+        "to": "credentials.json"
+      }
+    ]
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
